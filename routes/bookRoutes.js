@@ -16,6 +16,7 @@ router.route('/')
 router.route('/:id')
   .get(getBookById)
   .put(updateBook)
+  .patch(updateBook)
   .delete(deleteBook);
 
 module.exports = router;
