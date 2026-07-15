@@ -1,192 +1,303 @@
-# Bookstore API - Mugisha's Bookstore, Kigali
+# Bookstore REST API
 
-A clean, modular REST API built using **Express.js** and **Mongoose (MongoDB)** to manage inventory for Mugisha's bookstore in Kigali.
+A modular, production-ready RESTful API for managing a bookstore inventory, built with Node.js, Express.js, and MongoDB (Mongoose). Designed with clean architecture principles, centralized error handling, and interactive API documentation via Swagger UI.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Node.js (v18+) |
+| Framework | Express.js v5 |
+| Database | MongoDB |
+| ODM | Mongoose v9 |
+| Environment | dotenv |
+| Dev Server | Nodemon |
+| API Docs | Swagger UI Express |
 
 ---
 
 ## Features
-- **Create**: Add a new book to the inventory with title, author, and price validation.
-- **Read**: Fetch the complete library or retrieve a specific book details using its ID.
-- **Update**: Modify details of an existing book by its ID.
-- **Delete**: Remove books from the database.
-- **Error Handling**: Centralized global error handling that safely processes invalid ObjectIDs (returning 404s) and database validator constraints (returning 400s).
+
+- **Full CRUD** — Create, Read, Update, and Delete book records
+- **Dual update methods** — Supports both `PUT` and `PATCH` on update endpoints
+- **Input Validation** — Schema-level field validation with descriptive error messages
+- **Centralized Error Handling** — A single global error handler covers:
+  - Invalid MongoDB ObjectIDs (returns `404`)
+  - Mongoose validation failures (returns `400`)
+  - Duplicate key conflicts (returns `400`)
+  - Generic server errors (returns `500`)
+- **Interactive API Docs** — Swagger UI available at `/api-docs`
+- **Clean Architecture** — Fully modularized into routes, controllers, models, and middleware
 
 ---
 
 ## Directory Structure
-The codebase follows standard software development practices and is modularized to ensure maintainability:
 
 ```
-d:\Bookstore\
+bookstore/
 ├── config/
-│   └── db.js              # Database connection helper using Mongoose
+│   └── db.js                # MongoDB connection via Mongoose
 ├── controllers/
-│   └── bookController.js  # Request handlers for Book CRUD operations
+│   └── bookController.js    # CRUD request handlers
 ├── models/
-│   └── Book.js            # Mongoose Schema/Model for Book details
+│   └── Book.js              # Mongoose schema: title, author, price (with timestamps)
 ├── routes/
-│   └── bookRoutes.js      # REST API route mappings
+│   └── bookRoutes.js        # REST route definitions (GET, POST, PUT, PATCH, DELETE)
 ├── middleware/
-│   └── errorHandler.js    # Centralized global error handler
-├── .env                   # Local configuration file (Ignored in git)
-├── .env.example           # Example local configuration file
-├── .gitignore             # Standard gitignore rule definitions
-├── app.js                 # Express application initialization & middleware registration
-├── server.js              # Entry point connecting DB and starting HTTP listener
-└── package.json           # Project metadata, dependencies and scripts
+│   └── errorHandler.js      # Global error handler (CastError, Validation, Duplicate Key)
+├── .env                     # Local environment config (git-ignored)
+├── .gitignore
+├── app.js                   # Express app setup and middleware registration
+├── server.js                # Entry point — connects DB and starts HTTP listener
+└── package.json
 ```
 
 ---
 
 ## Prerequisites
-Ensure you have the following installed on your machine:
-- [Node.js](https://nodejs.org/) (v18+ recommended)
-- [MongoDB](https://www.mongodb.com/) (running locally or on MongoDB Atlas)
+
+- [Node.js](https://nodejs.org/) v18 or higher
+- [MongoDB](https://www.mongodb.com/) running locally or a MongoDB Atlas connection string
 
 ---
 
-## Installation & Setup
+## Installation and Setup
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+**1. Clone the repository**
 
-2. **Configure environment variables**:
-   Add the file `.env` in root directory
-   ```bash
-   New-Item -Path . -Name ".env" -ItemType "file"
-   ```
-   Update values in `.env` if your MongoDB configuration is different:
-   - `PORT`: Server port (default: 3000)
-   - `MONGODB_URI`: Connection string (default: `mongodb://127.0.0.1:27017/bookstore`)
+```bash
+git clone <repository-url>
+cd bookstore
+```
 
-3. **Start the application**:
-   - **Development mode** (with hot-reloading via Nodemon):
-     ```bash
-     npm run dev
-     ```
-   - **Production mode**:
-     ```bash
-     npm run start
-     ```
+**2. Install dependencies**
+
+```bash
+npm install
+```
+
+**3. Configure environment variables**
+
+Create a `.env` file in the project root:
+
+```bash
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/bookstore
+```
+
+| Variable | Description | Default |
+|---|---|---|
+| `PORT` | Port the server listens on | `3000` |
+| `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/bookstore` |
+
+**4. Start the server**
+
+Development mode (with hot-reloading):
+```bash
+npm run dev
+```
+
+Production mode:
+```bash
+npm start
+```
+
+The API will be available at `http://localhost:3000`.
+
+Interactive API documentation is available at `http://localhost:3000/api-docs`.
 
 ---
 
-## API Documentation
+## API Reference
 
-### 1. Create a Book
-- **Endpoint**: `POST /api/books`
-- **Headers**: `Content-Type: application/json`
-- **Request Body**:
-  ```json
-  {
-    "title": "A Walk in the Kigali Hills",
-    "author": "Mugisha",
-    "price": 25.50
+All endpoints are prefixed with `/api/books`.
+
+### Book Schema
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `title` | String | Yes | Title of the book |
+| `author` | String | Yes | Author name |
+| `price` | Number | Yes | Price of the book |
+| `createdAt` | Date | Auto | Timestamp (added by Mongoose) |
+| `updatedAt` | Date | Auto | Timestamp (added by Mongoose) |
+
+---
+
+### Create a Book
+
+```
+POST /api/books
+```
+
+**Request Body:**
+```json
+{
+  "title": "Things Fall Apart",
+  "author": "Chinua Achebe",
+  "price": 19.99
+}
+```
+
+**Success Response** `201 Created`:
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6a3109c788b0317a7ebb337d",
+    "title": "Things Fall Apart",
+    "author": "Chinua Achebe",
+    "price": 19.99,
+    "createdAt": "2026-06-16T08:30:47.012Z",
+    "updatedAt": "2026-06-16T08:30:47.012Z",
+    "__v": 0
   }
-  ```
-- **Success Response** (`201 Created`):
-  ```json
-  {
-    "success": true,
-    "data": {
+}
+```
+
+**Validation Error** `400 Bad Request`:
+```json
+{
+  "success": false,
+  "error": "Please add a price"
+}
+```
+
+---
+
+### Get All Books
+
+```
+GET /api/books
+```
+
+**Success Response** `200 OK`:
+```json
+{
+  "success": true,
+  "count": 1,
+  "data": [
+    {
       "_id": "6a3109c788b0317a7ebb337d",
-      "title": "A Walk in the Kigali Hills",
-      "author": "Mugisha",
-      "price": 25.5,
+      "title": "Things Fall Apart",
+      "author": "Chinua Achebe",
+      "price": 19.99,
       "createdAt": "2026-06-16T08:30:47.012Z",
       "updatedAt": "2026-06-16T08:30:47.012Z",
       "__v": 0
     }
-  }
-  ```
-- **Validation Error Response** (`400 Bad Request`):
-  ```json
-  {
-    "success": false,
-    "error": "Please add a price"
-  }
-  ```
+  ]
+}
+```
 
-### 2. Get All Books
-- **Endpoint**: `GET /api/books`
-- **Success Response** (`200 OK`):
-  ```json
-  {
-    "success": true,
-    "count": 1,
-    "data": [
-      {
-        "_id": "6a3109c788b0317a7ebb337d",
-        "title": "A Walk in the Kigali Hills",
-        "author": "Mugisha",
-        "price": 25.5,
-        "createdAt": "2026-06-16T08:30:47.012Z",
-        "updatedAt": "2026-06-16T08:30:47.012Z",
-        "__v": 0
-      }
-    ]
-  }
-  ```
+---
 
-### 3. Get Single Book by ID
-- **Endpoint**: `GET /api/books/:id`
-- **Success Response** (`200 OK`):
-  ```json
-  {
-    "success": true,
-    "data": {
-      "_id": "6a3109c788b0317a7ebb337d",
-      "title": "A Walk in the Kigali Hills",
-      "author": "Mugisha",
-      "price": 25.5,
-      "createdAt": "2026-06-16T08:30:47.012Z",
-      "updatedAt": "2026-06-16T08:30:47.012Z",
-      "__v": 0
-    }
-  }
-  ```
-- **Error Response (Not Found)** (`404 Not Found`):
-  ```json
-  {
-    "success": false,
-    "error": "Book not found"
-  }
-  ```
+### Get a Single Book
 
-### 4. Update Book
-- **Endpoint**: `PUT /api/books/:id`
-- **Headers**: `Content-Type: application/json`
-- **Request Body**:
-  ```json
-  {
-    "price": 29.99
-  }
-  ```
-- **Success Response** (`200 OK`):
-  ```json
-  {
-    "success": true,
-    "data": {
-      "_id": "6a3109c788b0317a7ebb337d",
-      "title": "A Walk in the Kigali Hills",
-      "author": "Mugisha",
-      "price": 29.99,
-      "createdAt": "2026-06-16T08:30:47.012Z",
-      "updatedAt": "2026-06-16T08:30:48.115Z",
-      "__v": 0
-    }
-  }
-  ```
+```
+GET /api/books/:id
+```
 
-### 5. Delete Book
-- **Endpoint**: `DELETE /api/books/:id`
-- **Success Response** (`200 OK`):
-  ```json
-  {
-    "success": true,
-    "message": "Book deleted successfully",
-    "data": {}
+**Success Response** `200 OK`:
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6a3109c788b0317a7ebb337d",
+    "title": "Things Fall Apart",
+    "author": "Chinua Achebe",
+    "price": 19.99,
+    "createdAt": "2026-06-16T08:30:47.012Z",
+    "updatedAt": "2026-06-16T08:30:47.012Z",
+    "__v": 0
   }
-  ```
+}
+```
+
+**Not Found** `404 Not Found`:
+```json
+{
+  "success": false,
+  "error": "Book not found"
+}
+```
+
+---
+
+### Update a Book
+
+Supports both `PUT` (full update) and `PATCH` (partial update).
+
+```
+PUT  /api/books/:id
+PATCH /api/books/:id
+```
+
+**Request Body:**
+```json
+{
+  "price": 24.99
+}
+```
+
+**Success Response** `200 OK`:
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6a3109c788b0317a7ebb337d",
+    "title": "Things Fall Apart",
+    "author": "Chinua Achebe",
+    "price": 24.99,
+    "createdAt": "2026-06-16T08:30:47.012Z",
+    "updatedAt": "2026-06-16T08:30:48.115Z",
+    "__v": 0
+  }
+}
+```
+
+---
+
+### Delete a Book
+
+```
+DELETE /api/books/:id
+```
+
+**Success Response** `200 OK`:
+```json
+{
+  "success": true,
+  "message": "Book deleted successfully",
+  "data": {}
+}
+```
+
+---
+
+## Error Handling
+
+The API uses a centralized error handler (`middleware/errorHandler.js`) that normalizes all errors into a consistent JSON format.
+
+| Error Type | HTTP Status | Trigger |
+|---|---|---|
+| Mongoose CastError (invalid ID) | `404` | Malformed MongoDB ObjectID |
+| Mongoose ValidationError | `400` | Missing or invalid required fields |
+| Duplicate Key (code 11000) | `400` | Duplicate field value |
+| General Server Error | `500` | Unhandled runtime exceptions |
+
+All error responses follow this shape:
+```json
+{
+  "success": false,
+  "error": "Error description"
+}
+```
+
+---
+
+## License
+
+ISC
